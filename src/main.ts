@@ -1,36 +1,37 @@
 import { debug } from '@/common/functions/debug';
 import { GlobalMacroValidator } from '@/common/validators/GlobalMacroValidator';
+import { runners } from '@/diario-seduc';
 import { parseRawMemory } from '@/diario-seduc/functions/mappers/parseRawMemory';
-import { run } from '@/diario-seduc/functions/run';
-import { runWithQueue } from '@/diario-seduc/functions/runWithQueue';
 
-GlobalMacroValidator.validateGlobalMacros({
-  defaultMemory,
-  mode,
-  INTERVAL,
-  CONSUMER_SLEEP_INTERVAL,
-  RATE_LIMIT,
-  CONCURRENCY,
-});
+import { pipeline } from '@srhenry/type-utils/experimental';
 
-debug('[main::File] >> MACROS validated successfully!');
-debug(
-  `[main::File] >> Running in ${mode} mode with the following configuration:`,
-  {
+function bootstrap() {
+  GlobalMacroValidator.validateGlobalMacros({
+    defaultMemory,
+    mode,
     INTERVAL,
     CONSUMER_SLEEP_INTERVAL,
     RATE_LIMIT,
     CONCURRENCY,
-  },
-);
+  });
 
-const _memory = parseRawMemory(defaultMemory);
-
-switch (mode) {
-  case 'queued':
-    runWithQueue(_memory);
-    break;
-  case 'normal':
-    run(_memory);
-    break;
+  debug('[main::File] >> MACROS validated successfully!');
+  debug(
+    `[main::File] >> Running in ${mode} mode with the following configuration:`,
+    {
+      INTERVAL,
+      CONSUMER_SLEEP_INTERVAL,
+      RATE_LIMIT,
+      CONCURRENCY,
+    },
+  );
 }
+
+const workflow = () =>
+  pipeline()
+    .pipe(() => bootstrap())
+    .pipe(() => parseRawMemory(defaultMemory))
+    .pipe(runners[mode].run)
+    .depipe();
+
+workflow().catch(err => console.error('[main::File] Error:', { error: err }));

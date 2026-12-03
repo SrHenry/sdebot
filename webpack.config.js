@@ -68,6 +68,7 @@ for (const key of Object.keys(MACROS))
   MACROS[key] = JSON.stringify(MACROS[key]);
 
 module.exports = {
+  target: 'web',
   mode: 'development',
   devtool: 'inline-source-map',
   entry: {

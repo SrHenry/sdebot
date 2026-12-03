@@ -1,4 +1,4 @@
-import { KeyValuePair } from '@/common/types/KeyValuePair';
+import type { KeyValuePair } from '@/common/types/KeyValuePair';
 
 /**
  * @deprecated it uses deprecated escape() function

@@ -1,3 +1,5 @@
+// biome-ignore-all  lint/suspicious/noExplicitAny: dirty JS object voodoo magic manipulations
+
 export type Merge<A, B> = {
   [K in keyof A | keyof B]: K extends keyof B
     ? K extends keyof A
@@ -10,7 +12,7 @@ export type Merge<A, B> = {
     : never;
 };
 
-function isObj(v: any): v is Record<string, any> {
+function isObj(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 

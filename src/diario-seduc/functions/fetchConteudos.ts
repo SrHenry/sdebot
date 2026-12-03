@@ -30,5 +30,5 @@ export async function fetchConteudos(url: string | URL): Promise<string[]> {
       })
       .withContext({ stack: { document, tbody, trs } });
 
-  return trs.map(tr => tr.querySelectorAll('td')[2].innerText);
+  return trs.map(tr => tr.querySelectorAll('td')[2].textContent);
 }

@@ -2,8 +2,15 @@
  * BaseError — subclass-preserving fluent error with typed context & cause.
  */
 
-import util from 'util';
+// biome-ignore-all lint/complexity/noBannedTypes: As previously, the very same type annotation has a default value that
+//   should be the empty object literal, as it fits the Record constraint and is a null-ish value on this context
+// biome-ignore-all lint/suspicious/noExplicitAny: This is a sort of an internal lib-like class, and the places where
+//   `any` is used are legitimate.
+
 import { type Merge, deepMerge } from '../functions/deepMerge';
+import { join, pipe } from '@srhenry/type-utils/experimental';
+import { split } from '../pipelines/split';
+import { slice } from '../pipelines/slice';
 
 /**
  * BaseError
@@ -13,9 +20,9 @@ import { type Merge, deepMerge } from '../functions/deepMerge';
  * @template Self     - concrete subclass type (F-bounded); defaults to `this`-like behavior
  */
 export class BaseError<
-  TContext extends Record<string, any> = {},
+  TContext extends Record<string, unknown> = {},
   TCause extends Error | undefined = never,
-  Self extends BaseError<any, any, any> = BaseError<TContext, TCause, any>,
+  Self extends BaseError<{}, never, null> | null = BaseError<{}, never, null>,
 > extends Error {
   readonly context: TContext;
   declare readonly cause?: TCause;
@@ -36,6 +43,7 @@ export class BaseError<
     } = {},
   ) {
     // exactOptionalPropertyTypes-safe cause passing
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
     if (Object.prototype.hasOwnProperty.call(options, 'cause')) {
       super(message, { cause: options.cause });
     } else {
@@ -68,7 +76,7 @@ export class BaseError<
    * Returns the clone typed as `this` (polymorphic `this`), so callers preserve subclass types.
    */
   protected _clone<
-    NewContext extends Record<string, any> = TContext,
+    NewContext extends Record<string, unknown> = TContext,
     NewCause extends Error | undefined = TCause,
   >(opts: {
     message?: string;
@@ -80,28 +88,35 @@ export class BaseError<
     // Use the runtime constructor to build the same concrete subclass.
     const Ctor = this.constructor as new (
       message: string,
-      o?: { context?: any; cause?: any },
-    ) => any;
+      o?: { context?: NewContext; cause?: NewCause },
+    ) => this;
 
     // Decide cause semantics respecting exactOptionalPropertyTypes
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
     const causeProvidedInArgs = Object.prototype.hasOwnProperty.call(
       opts,
       'cause',
     );
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
     const hasCauseOnThis = Object.prototype.hasOwnProperty.call(this, 'cause');
 
-    const computedOpts: { context?: any; cause?: any } = {
-      context: opts.context ?? (this.context as any),
+    //@ts-expect-error
+    const computedOpts: {
+      context?: NewContext | TContext;
+      cause?: NewCause | undefined;
+    } = {
+      context: opts.context ?? this.context,
       ...(causeProvidedInArgs
-        ? { cause: (opts as any).cause }
+        ? { cause: opts.cause }
         : hasCauseOnThis
-          ? { cause: (this as any).cause }
+          ? { cause: this.cause }
           : {}),
     };
 
     // Construct a new instance of the same subclass
     const created = new Ctor(
       opts.message ?? (this.message as string),
+      //@ts-expect-error
       computedOpts,
     );
 
@@ -116,31 +131,29 @@ export class BaseError<
     }
 
     // Apply explicit overrides
-    if (opts.name) {
-      (clone as any).name = opts.name;
-    } else {
-      (clone as any).name = (this as any).name ?? (clone as any).name;
-    }
+    clone.name = opts.name ?? this.name;
 
     if (opts.stack) {
       try {
-        (clone as any).stack = opts.stack;
+        clone.stack = opts.stack;
       } catch {
         /* ignore */
       }
     } else if ('stack' in this) {
       try {
-        (clone as any).stack = (this as any).stack;
+        clone.stack = this.stack;
       } catch {
         /* ignore */
       }
     }
 
     // Ensure canonical context (ctor already got it, but set to be safe)
-    (clone as any).context = computedOpts.context ?? (this.context as any);
+    //@ts-expect-error
+    clone.context = computedOpts.context ?? this.context;
 
     // If cause was explicitly provided in opts, set it on clone as runtime property
     if (causeProvidedInArgs) {
+      // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
       if (Object.prototype.hasOwnProperty.call(computedOpts, 'cause')) {
         try {
           (clone as any).cause = (computedOpts as any).cause;
@@ -210,7 +223,7 @@ export class BaseError<
   rootCause(): Error {
     let err: any = this;
     const seen = new Set<Error>();
-    while (err && err.cause && !seen.has(err.cause)) {
+    while (err?.cause && !seen.has(err.cause)) {
       seen.add(err);
       err = err.cause;
     }
@@ -242,12 +255,23 @@ export class BaseError<
 
   prettyStack(): string {
     const chain = this.flattenCauses();
+
+    const formatStackTraceStr = <T extends Error>(err: T) => {
+      const traceHeader = `${err.name}: ${err.message}`;
+
+      if (!err.stack) return traceHeader;
+
+      return pipe(err.stack)
+        .pipe(split('\n'))
+        .pipe(slice(1))
+        .pipe(join('\n'))
+        .pipe(traceBody => [traceHeader, traceBody])
+        .pipe(join('\n'))
+        .depipe();
+    };
+
     return chain
-      .map(
-        err =>
-          `${err.name}: ${err.message}` +
-          (err.stack ? '\n' + err.stack.split('\n').slice(1).join('\n') : ''),
-      )
+      .map(err => formatStackTraceStr(err))
       .join('\n\nCaused By:\n\n');
   }
 
@@ -258,6 +282,7 @@ export class BaseError<
       context: this.context,
     };
 
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
     if (Object.prototype.hasOwnProperty.call(this, 'cause')) {
       base.cause = (this as any).cause;
     }
@@ -269,12 +294,16 @@ export class BaseError<
     return base;
   }
 
-  [util.inspect.custom](_depth: number, _options: util.InspectOptionsStylized) {
+  [Symbol.for('nodejs.util.inspect.custom')](
+    _depth: number,
+    _options: import('node:util').InspectContext,
+  ) {
     const base: Record<string, unknown> = {
       name: this.name,
       message: this.message,
     };
 
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: need to check 'cause' property inside the prototype for the builtin Error(or subclass) instance
     if (Object.prototype.hasOwnProperty.call(this, 'cause')) {
       base.cause = this.cause;
     }

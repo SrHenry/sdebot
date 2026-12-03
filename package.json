@@ -40,8 +40,7 @@
     "webpack-cli": "^7.0.3"
   },
   "dependencies": {
-    "@srhenry/type-utils": "^0.8.4",
-    "util": "^0.12.5"
+    "@srhenry/type-utils": "^0.8.4"
   },
   "overrides": {
     "micromatch": "^4.0.8"

@@ -68,6 +68,7 @@ for (const key of Object.keys(MACROS))
   MACROS[key] = JSON.stringify(MACROS[key]);
 
 module.exports = {
+  target: 'web',
   mode: 'development',
   devtool: 'inline-source-map',
   entry: {
@@ -81,9 +82,6 @@ module.exports = {
     extensions: ['.ts', '.js'],
     alias: {
       '@': resolvePath('src'),
-    },
-    fallback: {
-      util: require.resolve('util/'),
     },
   },
   module: {

@@ -1,6 +1,6 @@
-import { Collection } from '@/common/types/Collection';
-import { KeyValueArray } from '@/common/types/KeyValueArray';
-import { KeyValuePair } from '@/common/types/KeyValuePair';
+import type { Collection } from '@/common/types/Collection';
+import type { KeyValueArray } from '@/common/types/KeyValueArray';
+import type { KeyValuePair } from '@/common/types/KeyValuePair';
 
 export type DataSet<T extends Collection> = KeyValuePair<
   keyof T,

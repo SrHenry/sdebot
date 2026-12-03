@@ -1,5 +1,5 @@
 import { prepareContent } from '@/diario-seduc/functions/prepareContent';
-import { Context } from '@/diario-seduc/types/Context';
+import type { Context } from '@/diario-seduc/types/Context';
 
 export async function prepareAllContents(conteudos: string[], root = document) {
   const allContents: Context[] = [];
@@ -19,7 +19,7 @@ export async function prepareAllContents(conteudos: string[], root = document) {
     if (!a || !_date) throw new Error('`a` and/or `_data` is null|undefined');
 
     const url = a.href;
-    const date = _date.innerText.replace(
+    const date = _date.textContent.replace(
       /^(\d{2})\/(\d{2})\/(\d{4})$/,
       '$3-$2-$1',
     );

@@ -11,7 +11,7 @@ export async function fetchTurmasWithRateLimit(
 
   for (let rounds = Math.ceil(urls.length / limit); rounds > 0; rounds--) {
     const batch =
-      rounds == 1 ? urls.slice(count) : urls.slice(count, count + limit);
+      rounds === 1 ? urls.slice(count) : urls.slice(count, count + limit);
 
     await Promise.all(batch.map(url => fetchDocument(url))).then(docs => {
       documents.push(...docs);

@@ -1,4 +1,4 @@
-import { MemoryFile, RawMemoryFile } from '@/diario-seduc/schemas/MemoryFile';
+import type { MemoryFile as MemoryFileSchema, RawMemoryFile as RawMemoryFileSchema } from '@/diario-seduc/schemas/MemoryFile';
 
-export type MemoryFile = GetTypeFromSchema<typeof MemoryFile>;
-export type RawMemoryFile = GetTypeFromSchema<typeof RawMemoryFile>;
+export type MemoryFile = GetTypeFromSchema<typeof MemoryFileSchema>;
+export type RawMemoryFile = GetTypeFromSchema<typeof RawMemoryFileSchema>;

@@ -1,6 +1,6 @@
-import { Collection } from '@/common/types/Collection';
-import { DataSets } from '@/common/types/DataSet';
-import { GroupSet } from '@/common/types/GroupSet';
+import type { Collection } from '@/common/types/Collection';
+import type { DataSets } from '@/common/types/DataSet';
+import type { GroupSet } from '@/common/types/GroupSet';
 
 export class GroupFactory<T extends Collection> {
   constructor(private obj: T) {}

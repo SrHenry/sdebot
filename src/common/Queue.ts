@@ -18,7 +18,7 @@ export class Queue<T> {
   }
 
   isEmpty() {
-    return this.items.length == 0;
+    return this.items.length === 0;
   }
 
   get size() {

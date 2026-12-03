@@ -1,4 +1,4 @@
-import { MemoryFile, RawMemoryFile } from '@/diario-seduc/types/MemoryFile';
+import type { MemoryFile, RawMemoryFile } from '@/diario-seduc/types/MemoryFile';
 
 export const parseRawMemory = (memory: RawMemoryFile): MemoryFile => {
   return {

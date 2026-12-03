@@ -1,31 +1,30 @@
 function normalize(
-  obj: any,
-  seen = new WeakMap<any, string>(),
+  obj: unknown,
+  seen = new WeakMap<WeakKey, string>(),
   path = '$',
-): any {
+): unknown {
   if (obj === null) return null;
 
-  const t = typeof obj;
-
   if (
-    t === 'undefined' ||
-    t === 'number' ||
-    t === 'boolean' ||
-    t === 'string' ||
-    t === 'bigint'
+    typeof obj === 'undefined' ||
+    typeof obj === 'number' ||
+    typeof obj === 'boolean' ||
+    typeof obj === 'string' ||
+    typeof obj === 'bigint'
   )
     return obj;
 
-  if (t === 'function') {
+  if (typeof obj === 'function') {
     const fnStr = obj.toString();
     const hash = fnv1aHash(fnStr);
     return `[Function ${obj.name || 'anonymous'} | hash:${hash}]`;
   }
 
-  if (t === 'symbol') {
+  if (typeof obj === 'symbol') {
     return `[Symbol ${String(obj.description) || 'anonymous'}]`;
   }
   if (seen.has(obj)) {
+    // biome-ignore  lint/style/noNonNullAssertion: the key was already checked to be inside the map
     const circularPath = seen.get(obj)!;
     return `[Circular ${circularPath}]`;
   }
@@ -48,8 +47,8 @@ function normalize(
   if (ArrayBuffer.isView(obj)) {
     const name = obj.constructor?.name || 'ArrayBufferView';
 
-    if ('length' in obj && typeof (obj as any).length === 'number') {
-      return `[TypedArray ${name} len:${(obj as any).length} byteLength:${
+    if ('length' in obj && typeof obj.length === 'number') {
+      return `[TypedArray ${name} len:${obj.length} byteLength:${
         obj.byteLength
       }]`;
     }
@@ -62,7 +61,7 @@ function normalize(
   }
 
   if (obj instanceof Map) {
-    const mapObj: Record<string, any> = {};
+    const mapObj: Record<string, unknown> = {};
     for (const [k, v] of obj.entries()) {
       const keyStr = String(k);
       mapObj[`[MapKey:${keyStr}]`] = normalize(
@@ -89,12 +88,12 @@ function normalize(
     return obj.map((item, i) => normalize(item, seen, `${path}[${i}]`));
   }
 
-  const result: Record<string, any> = {};
+  const result: Record<string, unknown> = {};
   const keys = Reflect.ownKeys(obj).map(String).sort();
 
   for (const key of keys) {
     try {
-      const value = (obj as any)[key];
+      const value = (obj as Record<string, unknown>)[key];
       result[key] = normalize(value, seen, `${path}.${key}`);
     } catch (err) {
       result[key] = `[Unreachable: ${(err as Error).message}]`;
@@ -115,7 +114,7 @@ function fnv1aHash(str: string): string {
 
 expect.extend({
   toMatchStructure(received, expected) {
-    const clean = (o: any) => normalize(o);
+    const clean = (o: unknown) => normalize(o);
     const pass = this.equals(clean(received), clean(expected));
 
     return {
@@ -131,7 +130,7 @@ expect.extend({
 declare global {
   namespace jest {
     interface Matchers<R> {
-      toMatchStructure(expected: any): R;
+      toMatchStructure(expected: unknown): R;
     }
   }
 }
